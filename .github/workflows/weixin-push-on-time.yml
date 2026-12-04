@@ -18,17 +18,17 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [20.x]
+        node-version: [24.x]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
     # 添加定时任务指定运行分支 默认为master
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v5
       with:
           ref: 'master'
           
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
         node-version: ${{ matrix.node-version }}
         cache: 'npm'
