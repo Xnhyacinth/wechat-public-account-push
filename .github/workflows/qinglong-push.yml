@@ -5,12 +5,18 @@ name: qinglong-wechat-push
 on:
   workflow_dispatch:
   schedule:
-    # 每天国际时间 21:50 运行, 即北京时间 05:50 运行
-    - cron: '50 21 * * *'
+    # 每天国际时间 22:30 运行, 即北京时间 06:30 运行
+    # 名义时间取 06:30-07:30 窗口的起点, 并避开 UTC 整点(GitHub 文档标注的拥堵时段)。
+    # 注意: schedule 是 best-effort, 实际派发可能延后数小时, 需要精确时间请改用外部触发。
+    - cron: '30 22 * * *'
 
 jobs:
   validate-and-push:
     runs-on: ubuntu-latest
+    # Runner 默认为 UTC: 不设置 TZ 时脚本内 dayjs()/new Date() 取到的是 UTC 日期,
+    # 在北京时间 08:00 之前运行会把 {{date.DATA}} 渲染成前一天。
+    env:
+      TZ: Asia/Shanghai
 
     strategy:
       matrix:
