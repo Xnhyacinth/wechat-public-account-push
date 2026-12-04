@@ -503,24 +503,24 @@ wechat-public-account-push 实现自消息推送的原理，是通过调用一�
 这里的脚本使用的是 github 的 workflow 定时任务, 具体脚本文件放置在:
 
 ```
-wechat-public-account-push/.github/workflows/weixin-push-on-time.yml
+wechat-public-account-push/.github/workflows/qinglong-push.yml
 ```
 
 这里简单说明一下如何更改自动执行时间
 
-目前脚本默认执行时间为 **每天的 北京时间上午 07:30**
+目前脚本默认执行时间为 **每天的 北京时间上午 06:30**
 
 如果想要变更脚本定时任务执行时间,可以更改以下代码段
 
 ```
 on:
- workflow_dispatch:
- schedule:
-  # 每天国际时间2:10 运行, 即北京时间 10:10 运行
-  - cron: '30 23 * * *'
+  workflow_dispatch:
+  schedule:
+    # 每天国际时间 22:30 运行, 即北京时间 06:30 运行
+    - cron: '30 22 * * *'
 ```
 
-**推荐设置: `30 22 * * *` 或 `30 23 * * *` 等冷门时间，拥堵率低**
+**推荐设置: `30 22 * * *` 这类非整点时间。注意 GitHub 的 `schedule` 只是 best-effort，高峰期可能延迟数小时甚至丢弃，不能保证准点。**
 
 **定时任务注意尽量避免设置在 `utc 0:00, XX:00` 这类高拥堵时段。**
 

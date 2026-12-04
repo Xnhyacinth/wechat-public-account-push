@@ -61,7 +61,7 @@ GitHub Actions 提供了一种无需服务器即可自动运行青龙脚本的�
 
 **步骤 1：Fork 本仓库**
 - Fork 此仓库到你的 GitHub 账户
-- 确保仓库设置为公开或私有（私有仓库需要 GitHub Pro）
+- 确保仓库设置为公开或私有（公开仓库的 Actions 不计费；私有仓库的用量会计入账户的免费额度）
 
 **步骤 2：配置 GitHub Secrets**
 
@@ -273,56 +273,38 @@ schedule:
 
 ### 可用模板变量
 
-在 `TEMPLATE_CONFIG` 的 `desc` 字段中，你可以使用以下变量。
+在 `TEMPLATE_CONFIG` 的 `desc` 字段中使用 `{{变量名.DATA}}`，脚本运行时会自动取数并替换；依赖项未配置或接口失败时渲染为空字符串。
 
-| 变量                     | 说明                                                                  | 数据来源              |
-| ------------------------ | --------------------------------------------------------------------- | --------------------- |
-| `{{date.DATA}}`          | 当前日期，格式：`YYYY年MM月DD日`。                                        | 系统                  |
-| `{{city.DATA}}`          | 当前城市（优先来自基础天气API，如未配置则使用用户配置的city字段）。     | 基础天气API/用户配置  |
-| `{{weather.DATA}}`       | 当前天气（需配置weatherCityCode）。                                    | `t.weather.itboy.net` |
-| `{{max_temperature.DATA}}` | 最高温度（需配置weatherCityCode）。                                    | `t.weather.itboy.net` |
-| `{{min_temperature.DATA}}` | 最低温度（需配置weatherCityCode）。                                    | `t.weather.itboy.net` |
-| `{{wind_direction.DATA}}`| 风向（需配置weatherCityCode）。                                        | `t.weather.itboy.net` |
-| `{{wind_scale.DATA}}`    | 风力等级（需配置weatherCityCode）。                                    | `t.weather.itboy.net` |
-| `{{birthday_message.DATA}}` | 最近的生日/纪念日倒数提醒。                                           | 用户配置              |
-| `{{moment_copyrighting.DATA}}` | 每日一言。                                                          | Hitokoto              |
-| `{{morning_greeting.DATA}}` | 早安心语（需配置天行API）。                                            | 天行数据              |
-| `{{evening_greeting.DATA}}` | 晚安心语（需配置天行API）。                                            | 天行数据              |
-| `{{tian_weather.DATA}}`  | 天行天气预报（需配置天行API）。                                         | 天行数据              |
-| `{{network_hot.DATA}}`   | 全网热搜榜（需配置天行API）。                                           | 天行数据              |
-| `{{today_courses.DATA}}` | 今日课程安排。                                                        | 用户配置              |
-| `{{chinese_note.DATA}}`  | 每日一句（中文部分）。                                                  | 金山词霸              |
-| `{{english_note.DATA}}`  | 每日一句（英文部分）。                                                  | 金山词霸              |
-| `{{love_day.DATA}}`      | 由 `customizedDateList` 中 `keyword` 为 `love_day` 的项计算得出的天数。 | 用户配置              |
-| `{{any_keyword.DATA}}`   | 由 `customizedDateList` 中自定义的 `keyword` 计算得出的天数。           | 用户配置              |
+| 变量 | 数据来源 | 依赖配置 | 说明 |
+| --- | --- | --- | --- |
+| `date` | 内置 | 无 | 当前日期，格式 `YYYY年MM月DD日`。按进程时区取日期，建议设 `TZ=Asia/Shanghai`，否则 UTC 环境下 08:00 前会渲染成前一天。 |
+| `to_name` | 内置 | `USER_INFO` -> `name` | 接收人昵称。 |
+| `province` | 基础天气API/用户配置 | `weatherCityCode` | 省份，无数据时为空。 |
+| `city` | 基础天气API/用户配置 | `USER_INFO` -> `city`，`weatherCityCode` | 城市；未配置 `weatherCityCode` 时直接用 `city` 字段。 |
+| `weather` | 基础天气API | `weatherCityCode` | 当日天气状况。 |
+| `max_temperature` | 基础天气API | `weatherCityCode` | 最高温度。 |
+| `min_temperature` | 基础天气API | `weatherCityCode` | 最低温度。 |
+| `wind_direction` | 基础天气API | `weatherCityCode` | 风向。 |
+| `wind_scale` | 基础天气API | `weatherCityCode` | 风力等级。 |
+| `aqi` | 基础天气API | `weatherCityCode` | 空气质量指数，无数据时为 `暂无`。 |
+| `pm25` | 基础天气API | `weatherCityCode` | PM2.5 数值，无数据时为 `暂无`。 |
+| `birthday_message` | 内置 | `USER_INFO` -> `festivals` | 最近一个生日/纪念日的倒数提醒（30 天内）。 |
+| `wx_birthday_0` … `wx_birthday_3` | 内置 | `USER_INFO` -> `festivals` | 每个纪念日单独一行，按 `FESTIVALS_LIMIT` 截断，最多 4 条；未占用的位置为空字符串。 |
+| `love_day`、`marry_day`、自定义关键词 | 内置 | `USER_INFO` -> `customizedDateList` | 从 `date` 到今天的天数，`keyword` 即变量名。 |
+| `english_note` | 每日一句(iCIBA) | 无 | 每日一句英文部分。 |
+| `chinese_note` | 每日一句(iCIBA) | 无 | 每日一句中文部分。 |
+| `moment_copyrighting` | 一言(Hitokoto) | 无 | 随机一条“一言”文案。 |
+| `one_talk` | 一言(Hitokoto) | 无 | 一言正文（与 `moment_copyrighting` 同源）。 |
+| `talk_from` | 一言(Hitokoto) | 无 | 一言出处，格式 `作者「来源」`。 |
+| `today_courses` | 内置 | `USER_INFO` -> `courseSchedule` | 当日课程表。 |
+| `morning_greeting` | 天行数据API | `TIAN_API_KEY` & `tianApi.morning` | 早安心语。 |
+| `evening_greeting` | 天行数据API | `TIAN_API_KEY` & `tianApi.evening` | 晚安心语。 |
+| `tian_weather` | 天行数据API | `TIAN_API_KEY` & `tianApi.weatherDays` | 天行天气预报。 |
+| `network_hot` | 天行数据API | `TIAN_API_KEY` & `tianApi.hotCount` | 全网热搜榜；`hotType` 控制是否带摘要。 |
+| `holidaytts` | 节假日接口(timor.tech) | 无 | 节假日/调休提示文案，获取失败时为空。 |
+| `comprehensive_horoscope` | 星座接口(vvhan) | `USER_INFO` -> `horoscopeDate` | 星座综合运势，`horoscopeDate` 格式 `MM-DD`。 |
 
----
-
-
-### 模板变量详解 (`{{variable.DATA}}`)
-
-在 `TEMPLATE_CONFIG` 的 `desc` 字段中，你可以使用以下变量来动态展示信息。脚本会自动获取并替换它们。
-
-| 变量名              | 数据来源          | 依赖配置                                             | 说明                                                         |
-| ------------------- | ----------------- | ---------------------------------------------------- | ------------------------------------------------------------ |
-| `date`              | 内置              | 无                                                   | 当前日期，格式如 "2023年01月01日"。                           |
-| `city`              | 基础天气API/用户配置 | `USER_INFO` -> `city`（优先），`weatherCityCode`（基础天气） | 用户所在城市（优先使用基础天气API数据，如未配置weatherCityCode则使用city字段）。 |
-| `weather`           | 基础天气API       | `USER_INFO` -> `weatherCityCode`                     | 当日天气状况（需配置weatherCityCode）。                      |
-| `max_temperature`   | 基础天气API       | `USER_INFO` -> `weatherCityCode`                     | 最高温度（需配置weatherCityCode）。                          |
-| `min_temperature`   | 基础天气API       | `USER_INFO` -> `weatherCityCode`                     | 最低温度（需配置weatherCityCode）。                          |
-| `wind_direction`    | 基础天气API       | `USER_INFO` -> `weatherCityCode`                     | 风向（需配置weatherCityCode）。                              |
-| `wind_scale`        | 基础天气API       | `USER_INFO` -> `weatherCityCode`                     | 风力等级（需配置weatherCityCode）。                          |
-| `birthday_message`  | 内置              | `USER_INFO` -> `festivals`                           | 最近一个生日或纪念日的倒数提醒（30天内）。                  |
-| `[keyword]`         | 内置              | `USER_INFO` -> `customizedDateList`                  | 计算从指定日期到今天的天数，`[keyword]`为自定义的关键词。 |
-| `english_note`      | 每日一句(iCIBA)   | 无                                                   | 每日一句的英文部分。                                         |
-| `chinese_note`      | 每日一句(iCIBA)   | 无                                                   | 每日一句的中文翻译。                                         |
-| `moment_copyrighting` | 一言(Hitokoto)      | 无                                                   | 随机一条“一言”文案。                                         |
-| `today_courses`     | 内置              | `USER_INFO` -> `courseSchedule`                      | 当日的课程表安排。                                           |
-| `morning_greeting`  | 天行数据API       | `TIAN_API_KEY` & `USER_INFO` -> `tianApi.morning`    | 早安心语。                                                   |
-| `evening_greeting`  | 天行数据API       | `TIAN_API_KEY` & `USER_INFO` -> `tianApi.evening`    | 晚安心语。                                                   |
-| `tian_weather`      | 天行数据API       | `TIAN_API_KEY` & `USER_INFO` -> `tianApi.weatherDays` | 天行数据提供的天气预报。                                     |
-| `network_hot`       | 天行数据API       | `TIAN_API_KEY` & `USER_INFO` -> `tianApi.hotCount`   | 全网热搜榜。                                                 |
-
+> 模板里任何 `{{xxx.DATA}}` 只要对应 `customizedDateList` 中的 `keyword`，都会被替换为天数（即上面的“自定义关键词”）。
 
 ### 其他环境变量
 
